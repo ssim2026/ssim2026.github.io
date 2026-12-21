@@ -190,7 +190,114 @@ border-left: 4px solid #4FC3F7;
     
 
 }
+.photo-carousel {
+    position: relative;
+    width: 100%;
+    padding: 0 40px;
+    box-sizing: border-box;
+}
 
+.gallery-viewport {
+    width: 100%;
+    overflow: hidden;
+}
+
+#gallery {
+    display: flex;
+    width: 100%;
+    gap: 0;
+    transition: transform 0.6s ease-in-out;
+}
+
+/* 電腦：一次四張 */
+#gallery .photo-item {
+    flex: 0 0 25%;
+    min-width: 0;
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+#gallery img {
+    display: block;
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.3s;
+}
+
+#gallery img:hover {
+    transform: scale(1.03);
+}
+
+/* 左右切換按鈕 */
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    border: none;
+    width: 35px;
+    height: 45px;
+    font-size: 20px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.carousel-arrow:hover {
+    background: rgba(0, 0, 0, 0.9);
+}
+
+.carousel-arrow.prev {
+    left: 0;
+}
+
+.carousel-arrow.next {
+    right: 0;
+}
+
+/* 下方頁碼圓點 */
+#gallery-dots {
+    text-align: center;
+    margin-top: 15px;
+}
+
+.gallery-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: none;
+    background: #ccc;
+    border-radius: 50%;
+    margin: 5px;
+    cursor: pointer;
+}
+
+.gallery-dot.active {
+    background: #333;
+}
+
+/* 平板：一次兩張 */
+@media (max-width: 991px) {
+    #gallery .photo-item {
+        flex: 0 0 50%;
+    }
+}
+
+/* 手機：一次一張 */
+@media (max-width: 576px) {
+    #gallery .photo-item {
+        flex: 0 0 100%;
+    }
+
+    #gallery img {
+        height: 250px;
+    }
+}
 /* 手機 */
 @media (max-width: 768px){
 
@@ -384,15 +491,33 @@ border-left: 4px solid #4FC3F7;
         <p>
             Capturing memorable moments from SSIM 2026 and celebrating global collaboration in human-centered AI, intelligent learning ecosystems, social sciences, education, healthcare, business, and digital innovation.
         </p>
-        <section class="container">
+        <div class="container">
 
-    <h2 style="text-align:center;">
+    <h2 class="text-center">
         Conference Photo Gallery
     </h2>
 
-    <div id="gallery"></div>
+    <div class="photo-carousel" id="photoCarousel">
 
-</section>
+        <button class="carousel-arrow prev"
+                onclick="moveGallery(-1)">
+            &#10094;
+        </button>
+
+        <div class="gallery-viewport">
+            <div id="gallery"></div>
+        </div>
+
+        <button class="carousel-arrow next"
+                onclick="moveGallery(1)">
+            &#10095;
+        </button>
+
+    </div>
+
+    <div id="gallery-dots"></div>
+
+</div>
         <h5>🏛<b>Opening Ceremony & International Collaboration</b></h5>
         <ul>
             <li>Welcome Address</li>
@@ -588,10 +713,40 @@ The 4th International Conference on Social Sciences and Intelligence Management 
 
 const API_KEY = "AIzaSyDoFqiczim9rWrtqRG8X9CqvyoNpbGLifk";
 const FOLDER_ID = "1Sal2sNOboqC--E6ZRJ7Sy4B-r5GO4xlB";
+let currentPage = 0;
+let totalPhotos = 0;
+let autoSlide = null;
 
+// 判斷目前畫面一次顯示幾張照片
+function getPhotosPerPage() {
+
+    if (window.innerWidth <= 576) {
+        return 1;
+    }
+
+    if (window.innerWidth <= 991) {
+        return 2;
+    }
+
+    return 4;
+}
+
+// 計算總頁數
+function getTotalPages() {
+
+    return Math.ceil(
+        totalPhotos / getPhotosPerPage()
+    );
+
+}
+
+// 讀取 Google Drive 照片
 async function loadPhotos() {
 
     const gallery = document.getElementById("gallery");
+
+    gallery.innerHTML = "";
+
     let pageToken = "";
 
     try {
@@ -611,17 +766,25 @@ async function loadPhotos() {
             }
 
             const response = await fetch(
-                "https://www.googleapis.com/drive/v3/files?" + params
+                "https://www.googleapis.com/drive/v3/files?"
+                + params
             );
 
             if (!response.ok) {
-                throw new Error("Google Drive API Error");
+                throw new Error(
+                    "Google Drive API Error: " + response.status
+                );
             }
 
             const data = await response.json();
 
             data.files.forEach(file => {
 
+                // 建立照片容器
+                const item = document.createElement("div");
+                item.className = "photo-item";
+
+                // 建立照片
                 const img = document.createElement("img");
 
                 img.src =
@@ -630,15 +793,19 @@ async function loadPhotos() {
                 img.alt = file.name;
                 img.loading = "lazy";
 
+                // 點擊照片開啟原始圖片
                 img.onclick = function () {
+
                     window.open(
                         `https://drive.google.com/file/d/${file.id}/view`,
                         "_blank",
                         "noopener,noreferrer"
                     );
+
                 };
 
-                gallery.appendChild(img);
+                item.appendChild(img);
+                gallery.appendChild(item);
 
             });
 
@@ -646,16 +813,170 @@ async function loadPhotos() {
 
         } while (pageToken);
 
+        totalPhotos = gallery.children.length;
+        currentPage = 0;
+
+        if (totalPhotos === 0) {
+            gallery.textContent = "No photos available.";
+            return;
+        }
+
+        createDots();
+        updateGallery();
+        startAutoSlide();
+
     } catch (error) {
 
         console.error(error);
+
         gallery.textContent = "Unable to load photos.";
 
     }
 
 }
 
+// 左右切換
+function moveGallery(direction) {
+
+    const totalPages = getTotalPages();
+
+    if (totalPages <= 1) {
+        return;
+    }
+
+    currentPage += direction;
+
+    if (currentPage >= totalPages) {
+        currentPage = 0;
+    }
+
+    if (currentPage < 0) {
+        currentPage = totalPages - 1;
+    }
+
+    updateGallery();
+
+}
+
+// 更新照片位置
+function updateGallery() {
+
+    const gallery = document.getElementById("gallery");
+
+    gallery.style.transform =
+        `translateX(-${currentPage * 100}%)`;
+
+    document.querySelectorAll(".gallery-dot")
+        .forEach((dot, index) => {
+
+            dot.classList.toggle(
+                "active",
+                index === currentPage
+            );
+
+        });
+
+}
+
+// 建立下方圓點
+function createDots() {
+
+    const dots = document.getElementById("gallery-dots");
+
+    dots.innerHTML = "";
+
+    for (let i = 0; i < getTotalPages(); i++) {
+
+        const dot = document.createElement("button");
+
+        dot.className = "gallery-dot";
+        dot.setAttribute("aria-label", `Page ${i + 1}`);
+
+        dot.onclick = function () {
+
+            currentPage = i;
+            updateGallery();
+
+        };
+
+        dots.appendChild(dot);
+
+    }
+
+}
+
+// 自動播放
+function startAutoSlide() {
+
+    clearInterval(autoSlide);
+
+    if (getTotalPages() > 1) {
+
+        autoSlide = setInterval(() => {
+
+            moveGallery(1);
+
+        }, 5000);
+
+    }
+
+}
+
+// 暫停播放
+function stopAutoSlide() {
+
+    clearInterval(autoSlide);
+
+}
+
+// 視窗大小改變時重新計算
+window.addEventListener("resize", function () {
+
+    currentPage = 0;
+
+    createDots();
+    updateGallery();
+    startAutoSlide();
+
+});
+
+// 滑鼠移入暫停，移出繼續
+const carousel = document.getElementById("photoCarousel");
+
+carousel.addEventListener("mouseenter", stopAutoSlide);
+carousel.addEventListener("mouseleave", startAutoSlide);
+
+// 手機觸控滑動
+let touchStartX = 0;
+
+carousel.addEventListener("touchstart", function (e) {
+
+    touchStartX = e.changedTouches[0].screenX;
+
+    stopAutoSlide();
+
+}, { passive: true });
+
+carousel.addEventListener("touchend", function (e) {
+
+    const touchEndX = e.changedTouches[0].screenX;
+    const distance = touchStartX - touchEndX;
+
+    if (distance > 50) {
+        moveGallery(1);
+    }
+
+    if (distance < -50) {
+        moveGallery(-1);
+    }
+
+    startAutoSlide();
+
+}, { passive: true });
+
+// 初始化
 loadPhotos();
+
 </script>
 </body>
 </html>
