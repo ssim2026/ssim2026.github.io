@@ -348,6 +348,159 @@ border-left: 4px solid #4FC3F7;
     }
 
 }
+/* 每個場次 */
+.gallery-section {
+    margin-bottom: 55px;
+}
+
+.gallery-title {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #ddd;
+}
+
+/* 輪播外框 */
+.photo-carousel {
+    position: relative;
+    width: 100%;
+    padding: 0 42px;
+    box-sizing: border-box;
+}
+
+/* 照片可視範圍 */
+.gallery-viewport {
+    width: 100%;
+    overflow: hidden;
+}
+
+/* 照片排列 */
+.gallery-track {
+    display: flex;
+    width: 100%;
+    transition: transform 0.6s ease-in-out;
+}
+
+/* 每張照片 */
+.photo-item {
+    flex: 0 0 25%;
+    min-width: 0;
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+.photo-item img {
+    display: block;
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.photo-item img:hover {
+    transform: scale(1.03);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+/* 左右按鈕 */
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+
+    width: 35px;
+    height: 45px;
+
+    border: none;
+    border-radius: 5px;
+
+    background: rgba(0,0,0,0.65);
+    color: white;
+
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.carousel-arrow:hover {
+    background: #222;
+}
+
+.carousel-arrow.prev {
+    left: 0;
+}
+
+.carousel-arrow.next {
+    right: 0;
+}
+
+/* 頁碼 */
+.gallery-dots {
+    text-align: center;
+    margin-top: 12px;
+}
+
+.gallery-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin: 4px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: #ccc;
+    cursor: pointer;
+}
+
+.gallery-dot.active {
+    background: #333;
+}
+
+/* 照片數量 */
+.photo-count {
+    font-size: 13px;
+    color: #777;
+    margin-top: 5px;
+}
+
+/* 平板 */
+@media (max-width: 991px) {
+
+    .photo-item {
+        flex-basis: 50%;
+    }
+
+    .photo-item img {
+        height: 190px;
+    }
+
+}
+
+/* 手機 */
+@media (max-width: 576px) {
+
+    .photo-carousel {
+        padding: 0 35px;
+    }
+
+    .photo-item {
+        flex-basis: 100%;
+    }
+
+    .photo-item img {
+        height: 250px;
+    }
+
+    .gallery-title {
+        font-size: 20px;
+    }
+
+}
+
 </style>
 </head>
 
@@ -491,47 +644,28 @@ border-left: 4px solid #4FC3F7;
         <p>
             Capturing memorable moments from SSIM 2026 and celebrating global collaboration in human-centered AI, intelligent learning ecosystems, social sciences, education, healthcare, business, and digital innovation.
         </p>
-        <div class="container">
+    <hr />
+    <div class="container">
 
     <h2 class="text-center">
         Conference Photo Gallery
     </h2>
 
-    <div class="photo-carousel" id="photoCarousel">
+    <p class="text-center text-mute">
+        Browse and enjoy photos from each conference session.
+    </p>
 
-        <button class="carousel-arrow prev"
-                onclick="moveGallery(-1)">
-            &#10094;
-        </button>
+    <!-- JavaScript 自動產生各場次相簿 -->
+    <div id="conferenceGallery">
 
-        <div class="gallery-viewport">
-            <div id="gallery"></div>
+        <div class="text-center">
+            Loading conference photos...
         </div>
-
-        <button class="carousel-arrow next"
-                onclick="moveGallery(1)">
-            &#10095;
-        </button>
 
     </div>
 
-    <div id="gallery-dots"></div>
-
 </div>
-        <h5>🏛<b>Opening Ceremony & International Collaboration</b></h5>
-        <ul>
-            <li>Welcome Address</li>
-            <li>Conference Opening Ceremony</li>
-            <li>Distinguished Guests and Delegates</li>
-            <li>Group Photos</li>
-            <li>International Academic Partnerships</li>
-        </ul>
-        <h5>🌟<b>Keynote & Invited Speakers</b></h5>
-        <ul>
-            <li>Keynote Speeches</li>
-            <li>Panel Discussions</li>
-            <li>Q&A Sessions</li>
-        </ul>
+    <hr />
         <h5>📚<b>Conference Tracks Gallery</b></h5>
         <p style="text-align: center;">
             <img src="img/P1/圖片1.png" class="img-response" width="50%" />
@@ -711,13 +845,96 @@ The 4th International Conference on Social Sciences and Intelligence Management 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 
-const API_KEY = "AIzaSyDoFqiczim9rWrtqRG8X9CqvyoNpbGLifk";
-const FOLDER_ID = "1Sal2sNOboqC--E6ZRJ7Sy4B-r5GO4xlB";
-let currentPage = 0;
-let totalPhotos = 0;
-let autoSlide = null;
+// ==========================================
+// 1. Google Drive API 設定
+// ==========================================
 
-// 判斷目前畫面一次顯示幾張照片
+const API_KEY = "AIzaSyDoFqiczim9rWrtqRG8X9CqvyoNpbGLifk";
+
+
+// ==========================================
+// 2. Google Drive 資料夾分類
+// ==========================================
+
+const FOLDERS = [
+
+    {
+        name: "Opening Ceremony",
+        description: "Opening and Welcome Ceremony",
+        id: "1AXrklh_u8SfYX_joANXkgWiLiPzooP7g"
+    },
+
+    {
+        name: "Keynote 1",
+        description: "Keynote Speech 1",
+        id: "1q2FN88pqoflnxrfMa3p6uZa6DStFkKj6"
+    },
+    {
+        name: "Keynote 2 & Closing",
+        description: "Keynote Speech 2 and Closing Ceremony",
+        id: "1huafnwBGDGa6CLPYqTktLUHrfjZ_2ZEv"
+    },
+    {
+        name: "Track 1",
+        description: "Track 1 Presentation",
+        id: "1eJ_SmlTRcCt3XTr_uSoeLoRYWkm4K2jv"
+    },
+
+    {
+        name: "Track 2",
+        description: "Track 2 Presentation",
+        id: "1Cz-bVOag-3UyLItEzZp1kmB7HxQOA1Hp"
+    },
+
+    {
+        name: "Track 3",
+        description: "Track 3 Presentation",
+        id: "1evNsWI4D5lkYzvdx-VogKx7eRwHAgbs0"
+    },
+
+    {
+        name: "Track 4",
+        description: "Track 4 Presentation",
+        id: "14e_bCHumdjXxzDYh0Jnx5HfYNNlC82vk"
+    },
+
+    {
+        name: "Track 5",
+        description: "Track 5 Presentation",
+        id: "1M7wEl3005moj7pxFTE3J6mV3WoW8_4Vj"
+        
+    },
+
+    {
+        name: "Track 6",
+        description: "Track 6 Presentation",
+        id: "1oHMQ80RgsyZu6neN8ONS6GPWvj_hgLHL"
+    },
+
+    {
+        name: "Track 7",
+        description: "Track 7 Presentation",
+        id: "1zCWnQXz0HK99IGypVHGzhhBm6jtj6e9E"
+    },
+    {
+        name: "Group Photos",
+        description: "Conference Group Photos",
+        id: "1b5AtL32wPQbHrhRBJGx37KxTCpwXf1-F"
+    },
+
+    {
+        name: "Other Activities",
+        description: "Other Conference Activities",
+        id: "1rfPswa34dEU9LhtDZpGXhJwsQKIgxaZ0"
+    }
+
+];
+
+
+// ==========================================
+// 3. 判斷一次顯示幾張照片
+// ==========================================
+
 function getPhotosPerPage() {
 
     if (window.innerWidth <= 576) {
@@ -729,253 +946,609 @@ function getPhotosPerPage() {
     }
 
     return 4;
-}
-
-// 計算總頁數
-function getTotalPages() {
-
-    return Math.ceil(
-        totalPhotos / getPhotosPerPage()
-    );
 
 }
 
-// 讀取 Google Drive 照片
-async function loadPhotos() {
 
-    const gallery = document.getElementById("gallery");
+// ==========================================
+// 4. 讀取單一 Google Drive 資料夾
+// ==========================================
 
-    gallery.innerHTML = "";
+async function getDrivePhotos(folderId) {
 
+    let photos = [];
     let pageToken = "";
 
-    try {
+    do {
 
-        do {
+        const params = new URLSearchParams({
 
-            const params = new URLSearchParams({
-                q: `'${FOLDER_ID}' in parents and trashed = false and mimeType contains 'image/'`,
-                fields: "nextPageToken,files(id,name,webViewLink)",
-                pageSize: "100",
-                orderBy: "name",
-                key: API_KEY
-            });
+            q:
+                `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`,
 
-            if (pageToken) {
-                params.set("pageToken", pageToken);
-            }
+            fields:
+                "nextPageToken,files(id,name,mimeType)",
 
-            const response = await fetch(
-                "https://www.googleapis.com/drive/v3/files?"
-                + params
-            );
+            pageSize: "100",
 
-            if (!response.ok) {
-                throw new Error(
-                    "Google Drive API Error: " + response.status
-                );
-            }
+            orderBy: "name",
 
-            const data = await response.json();
-
-            data.files.forEach(file => {
-
-                // 建立照片容器
-                const item = document.createElement("div");
-                item.className = "photo-item";
-
-                // 建立照片
-                const img = document.createElement("img");
-
-                img.src =
-                    `https://drive.google.com/thumbnail?id=${file.id}&sz=w1000`;
-
-                img.alt = file.name;
-                img.loading = "lazy";
-
-                // 點擊照片開啟原始圖片
-                img.onclick = function () {
-
-                    window.open(
-                        `https://drive.google.com/file/d/${file.id}/view`,
-                        "_blank",
-                        "noopener,noreferrer"
-                    );
-
-                };
-
-                item.appendChild(img);
-                gallery.appendChild(item);
-
-            });
-
-            pageToken = data.nextPageToken || "";
-
-        } while (pageToken);
-
-        totalPhotos = gallery.children.length;
-        currentPage = 0;
-
-        if (totalPhotos === 0) {
-            gallery.textContent = "No photos available.";
-            return;
-        }
-
-        createDots();
-        updateGallery();
-        startAutoSlide();
-
-    } catch (error) {
-
-        console.error(error);
-
-        gallery.textContent = "Unable to load photos.";
-
-    }
-
-}
-
-// 左右切換
-function moveGallery(direction) {
-
-    const totalPages = getTotalPages();
-
-    if (totalPages <= 1) {
-        return;
-    }
-
-    currentPage += direction;
-
-    if (currentPage >= totalPages) {
-        currentPage = 0;
-    }
-
-    if (currentPage < 0) {
-        currentPage = totalPages - 1;
-    }
-
-    updateGallery();
-
-}
-
-// 更新照片位置
-function updateGallery() {
-
-    const gallery = document.getElementById("gallery");
-
-    gallery.style.transform =
-        `translateX(-${currentPage * 100}%)`;
-
-    document.querySelectorAll(".gallery-dot")
-        .forEach((dot, index) => {
-
-            dot.classList.toggle(
-                "active",
-                index === currentPage
-            );
+            key: API_KEY
 
         });
 
+        if (pageToken) {
+
+            params.set("pageToken", pageToken);
+
+        }
+
+        const response = await fetch(
+
+            "https://www.googleapis.com/drive/v3/files?"
+            + params.toString()
+
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Google Drive API Error: ${response.status}`
+            );
+
+        }
+
+        const data = await response.json();
+
+        photos = photos.concat(data.files || []);
+
+        pageToken = data.nextPageToken || "";
+
+    } while (pageToken);
+
+    return photos;
+
 }
 
-// 建立下方圓點
-function createDots() {
 
-    const dots = document.getElementById("gallery-dots");
+// ==========================================
+// 5. 建立每個場次的 HTML
+// ==========================================
 
-    dots.innerHTML = "";
+function createGallerySection(folder, index) {
 
-    for (let i = 0; i < getTotalPages(); i++) {
+    const section = document.createElement("section");
 
-        const dot = document.createElement("button");
+    section.className = "gallery-section";
 
-        dot.className = "gallery-dot";
-        dot.setAttribute("aria-label", `Page ${i + 1}`);
+    section.id = `gallery-section-${index}`;
 
-        dot.onclick = function () {
+    // 標題
+    const title = document.createElement("h3");
 
-            currentPage = i;
-            updateGallery();
+    title.className = "gallery-title";
 
-        };
+    title.textContent = folder.name;
 
-        dots.appendChild(dot);
+    section.appendChild(title);
+
+    // 說明
+    const description = document.createElement("p");
+
+    description.className = "text-muted";
+
+    description.textContent = folder.description;
+
+    section.appendChild(description);
+
+    // 輪播外框
+    const carousel = document.createElement("div");
+
+    carousel.className = "photo-carousel";
+
+    carousel.dataset.index = index;
+
+    // 左邊按鈕
+    const prev = document.createElement("button");
+
+    prev.type = "button";
+
+    prev.className = "carousel-arrow prev";
+
+    prev.innerHTML = "&#10094;";
+
+    prev.setAttribute("aria-label", "Previous photos");
+
+    // 可視範圍
+    const viewport = document.createElement("div");
+
+    viewport.className = "gallery-viewport";
+
+    // 照片排列容器
+    const track = document.createElement("div");
+
+    track.className = "gallery-track";
+
+    track.id = `gallery-track-${index}`;
+
+    viewport.appendChild(track);
+
+    // 右邊按鈕
+    const next = document.createElement("button");
+
+    next.type = "button";
+
+    next.className = "carousel-arrow next";
+
+    next.innerHTML = "&#10095;";
+
+    next.setAttribute("aria-label", "Next photos");
+
+    carousel.appendChild(prev);
+
+    carousel.appendChild(viewport);
+
+    carousel.appendChild(next);
+
+    section.appendChild(carousel);
+
+    // 頁碼
+    const dots = document.createElement("div");
+
+    dots.className = "gallery-dots";
+
+    dots.id = `gallery-dots-${index}`;
+
+    section.appendChild(dots);
+
+    // 照片數量
+    const count = document.createElement("div");
+
+    count.className = "photo-count text-center";
+
+    count.id = `gallery-count-${index}`;
+
+    section.appendChild(count);
+
+    return section;
+
+}
+
+
+// ==========================================
+// 6. 建立照片
+// ==========================================
+
+function createPhoto(file) {
+
+    const item = document.createElement("div");
+
+    item.className = "photo-item";
+
+    const img = document.createElement("img");
+
+    img.src =
+        `https://drive.google.com/thumbnail?id=${file.id}&sz=w1000`;
+
+    img.alt = file.name;
+
+    img.loading = "lazy";
+
+    img.onerror = function () {
+
+        img.alt = "Image unavailable";
+
+    };
+
+    img.onclick = function () {
+
+        window.open(
+
+            `https://drive.google.com/file/d/${file.id}/view`,
+
+            "_blank",
+
+            "noopener,noreferrer"
+
+        );
+
+    };
+
+    item.appendChild(img);
+
+    return item;
+
+}
+
+
+// ==========================================
+// 7. 初始化各場次輪播
+// ==========================================
+
+const galleryStates = [];
+
+function initializeCarousel(index, photoCount) {
+
+    const carousel = document.querySelector(
+        `#gallery-section-${index} .photo-carousel`
+    );
+
+    const track = document.getElementById(
+        `gallery-track-${index}`
+    );
+
+    const dots = document.getElementById(
+        `gallery-dots-${index}`
+    );
+
+    const prev = carousel.querySelector(".prev");
+
+    const next = carousel.querySelector(".next");
+
+    const state = {
+
+        index: index,
+
+        currentPage: 0,
+
+        totalPhotos: photoCount,
+
+        timer: null,
+
+        touchStartX: 0
+
+    };
+
+    galleryStates[index] = state;
+
+
+    // 建立頁碼
+    function createDots() {
+
+        dots.innerHTML = "";
+
+        const totalPages = Math.ceil(
+            state.totalPhotos / getPhotosPerPage()
+        );
+
+        for (let i = 0; i < totalPages; i++) {
+
+            const dot = document.createElement("button");
+
+            dot.type = "button";
+
+            dot.className = "gallery-dot";
+
+            dot.setAttribute(
+                "aria-label",
+                `Page ${i + 1}`
+            );
+
+            dot.onclick = function () {
+
+                state.currentPage = i;
+
+                updateGallery();
+
+                restartAutoSlide();
+
+            };
+
+            dots.appendChild(dot);
+
+        }
 
     }
 
-}
 
-// 自動播放
-function startAutoSlide() {
+    // 更新照片位置
+    function updateGallery() {
 
-    clearInterval(autoSlide);
+        const perPage = getPhotosPerPage();
 
-    if (getTotalPages() > 1) {
+        const totalPages = Math.ceil(
+            state.totalPhotos / perPage
+        );
 
-        autoSlide = setInterval(() => {
+        state.currentPage = Math.min(
+            state.currentPage,
+            Math.max(0, totalPages - 1)
+        );
+
+        track.querySelectorAll(".photo-item").forEach(item => {
+
+            item.style.flexBasis = `${100 / perPage}%`;
+
+        });
+
+        track.style.transform =
+            `translateX(-${state.currentPage * 100}%)`;
+
+        dots.querySelectorAll(".gallery-dot").forEach(
+            (dot, i) => {
+
+                dot.classList.toggle(
+                    "active",
+                    i === state.currentPage
+                );
+
+            }
+        );
+
+        prev.style.display =
+            totalPages > 1 ? "" : "none";
+
+        next.style.display =
+            totalPages > 1 ? "" : "none";
+
+    }
+
+
+    // 左右切換
+    function moveGallery(direction) {
+
+        const totalPages = Math.ceil(
+            state.totalPhotos / getPhotosPerPage()
+        );
+
+        if (totalPages <= 1) return;
+
+        state.currentPage += direction;
+
+        if (state.currentPage >= totalPages) {
+            state.currentPage = 0;
+        }
+
+        if (state.currentPage < 0) {
+            state.currentPage = totalPages - 1;
+        }
+
+        updateGallery();
+
+    }
+
+
+    // 自動輪播
+    function startAutoSlide() {
+
+        clearInterval(state.timer);
+
+        const totalPages = Math.ceil(
+            state.totalPhotos / getPhotosPerPage()
+        );
+
+        if (totalPages > 1) {
+
+            state.timer = setInterval(function () {
+
+                moveGallery(1);
+
+            }, 5000);
+
+        }
+
+    }
+
+
+    // 重新啟動輪播
+    function restartAutoSlide() {
+
+        startAutoSlide();
+
+    }
+
+
+    // 按鈕事件
+    prev.onclick = function () {
+
+        moveGallery(-1);
+
+        restartAutoSlide();
+
+    };
+
+    next.onclick = function () {
+
+        moveGallery(1);
+
+        restartAutoSlide();
+
+    };
+
+
+    // 滑鼠移入暫停
+    carousel.addEventListener("mouseenter", function () {
+
+        clearInterval(state.timer);
+
+    });
+
+    carousel.addEventListener("mouseleave", function () {
+
+        startAutoSlide();
+
+    });
+
+
+    // 手機觸控
+    carousel.addEventListener("touchstart", function (e) {
+
+        state.touchStartX = e.changedTouches[0].screenX;
+
+        clearInterval(state.timer);
+
+    }, { passive: true });
+
+
+    carousel.addEventListener("touchend", function (e) {
+
+        const touchEndX = e.changedTouches[0].screenX;
+
+        const distance =
+            state.touchStartX - touchEndX;
+
+        if (distance > 50) {
 
             moveGallery(1);
 
-        }, 5000);
+        } else if (distance < -50) {
+
+            moveGallery(-1);
+
+        }
+
+        startAutoSlide();
+
+    }, { passive: true });
+
+
+    // 初始化
+    createDots();
+
+    updateGallery();
+
+    startAutoSlide();
+
+
+    // 將更新函式保留給視窗大小調整使用
+    state.refresh = function () {
+
+        createDots();
+
+        updateGallery();
+
+        startAutoSlide();
+
+    };
+
+}
+
+
+// ==========================================
+// 8. 載入所有場次照片
+// ==========================================
+
+async function loadAllGalleries() {
+
+    const container = document.getElementById(
+        "conferenceGallery"
+    );
+
+    container.innerHTML = "";
+
+    for (let i = 0; i < FOLDERS.length; i++) {
+
+        const folder = FOLDERS[i];
+
+        const section = createGallerySection(folder, i);
+
+        container.appendChild(section);
+
+        const track = document.getElementById(
+            `gallery-track-${i}`
+        );
+
+        const count = document.getElementById(
+            `gallery-count-${i}`
+        );
+
+        try {
+
+            // 讀取該場次照片
+            const photos = await getDrivePhotos(folder.id);
+
+            if (photos.length === 0) {
+
+                track.innerHTML = "";
+
+                const message = document.createElement("p");
+
+                message.className = "text-muted text-center";
+
+                message.textContent = "No photos available.";
+
+                track.appendChild(message);
+
+                count.textContent = "0 Photos";
+
+                continue;
+
+            }
+
+            // 建立照片
+            photos.forEach(file => {
+
+                track.appendChild(
+                    createPhoto(file)
+                );
+
+            });
+
+            count.textContent =
+                `${photos.length} Photos`;
+
+            // 初始化獨立輪播
+            initializeCarousel(i, photos.length);
+
+        } catch (error) {
+
+            console.error(
+                folder.name,
+                error
+            );
+
+            track.innerHTML = "";
+
+            const message = document.createElement("p");
+
+            message.className = "text-danger text-center";
+
+            message.textContent =
+                "Unable to load photos. Please check folder permissions.";
+
+            track.appendChild(message);
+
+            count.textContent = "Loading failed";
+
+        }
 
     }
 
 }
 
-// 暫停播放
-function stopAutoSlide() {
 
-    clearInterval(autoSlide);
+// ==========================================
+// 9. 視窗大小變更
+// ==========================================
 
-}
+let resizeTimer;
 
-// 視窗大小改變時重新計算
 window.addEventListener("resize", function () {
 
-    currentPage = 0;
+    clearTimeout(resizeTimer);
 
-    createDots();
-    updateGallery();
-    startAutoSlide();
+    resizeTimer = setTimeout(function () {
+
+        galleryStates.forEach(state => {
+
+            if (state && state.refresh) {
+
+                state.refresh();
+
+            }
+
+        });
+
+    }, 200);
 
 });
 
-// 滑鼠移入暫停，移出繼續
-const carousel = document.getElementById("photoCarousel");
 
-carousel.addEventListener("mouseenter", stopAutoSlide);
-carousel.addEventListener("mouseleave", startAutoSlide);
+// ==========================================
+// 10. 執行
+// ==========================================
 
-// 手機觸控滑動
-let touchStartX = 0;
-
-carousel.addEventListener("touchstart", function (e) {
-
-    touchStartX = e.changedTouches[0].screenX;
-
-    stopAutoSlide();
-
-}, { passive: true });
-
-carousel.addEventListener("touchend", function (e) {
-
-    const touchEndX = e.changedTouches[0].screenX;
-    const distance = touchStartX - touchEndX;
-
-    if (distance > 50) {
-        moveGallery(1);
-    }
-
-    if (distance < -50) {
-        moveGallery(-1);
-    }
-
-    startAutoSlide();
-
-}, { passive: true });
-
-// 初始化
-loadPhotos();
+loadAllGalleries();
 
 </script>
 </body>
